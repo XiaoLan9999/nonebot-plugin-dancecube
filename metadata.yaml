@@ -1,0 +1,7 @@
+name: astrbot_plugin_dancecube
+display_name: 舞立方 DanceCube
+desc: 舞立方账号登录、战力分析、AP30、单曲成绩和随机官铺的 AstrBot 原生适配
+version: v0.3.0
+author: XiaoLan9999 / 1v7w
+repo: https://github.com/XiaoLan9999/nonebot-plugin-dancecube/tree/astrbot
+astrbot_version: ">=4.9.2"

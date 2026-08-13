@@ -1,5 +1,8 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
+data/
+user_tokens.json
+official_music_list.json
 *.py[cod]
 *$py.class
 

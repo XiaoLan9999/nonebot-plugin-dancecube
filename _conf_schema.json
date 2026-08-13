@@ -1,0 +1,14 @@
+{
+  "bot_name": {
+    "type": "string",
+    "description": "机器人名称",
+    "hint": "显示在舞立方生成图片底部",
+    "default": "AstrBot"
+  },
+  "cover_update_cron": {
+    "type": "string",
+    "description": "官方封面更新时间",
+    "hint": "标准五段 cron 表达式，默认每天 03:00",
+    "default": "0 3 * * *"
+  }
+}

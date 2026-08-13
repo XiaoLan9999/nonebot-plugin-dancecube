@@ -6,6 +6,20 @@
 
 <div align="center">
 
+> **AstrBot branch**: `master` tracks the upstream NoneBot project. The
+> `astrbot` branch is installable directly by AstrBot and supports QQ Official
+> Bot without requiring OneBot or a second QQ connection.
+>
+> Install: `git clone -b astrbot https://github.com/XiaoLan9999/nonebot-plugin-dancecube.git data/plugins/astrbot_plugin_dancecube`
+>
+> Commands: `/dc myrt`, `/dc myrtall`, `/dc ap30 [o/c]`, `/dc song <id>`,
+> `/dc random [level]`, and private-chat `/dc login`. QR and phone/SMS login,
+> tokens, official-song cache and cover files are stored in AstrBot's
+> `plugin_data/astrbot_plugin_dancecube` directory.
+>
+> Based on upstream `master` commit `91dfa2a`. Original authorship and the MIT
+> license are preserved; AstrBot integration is maintained by XiaoLan9999.
+
 # nonebot-plugin-dancecube
 
 _✨ 舞立方插件：提供舞立方战力分析等基础功能 ✨_
