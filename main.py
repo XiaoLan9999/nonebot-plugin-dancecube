@@ -13,7 +13,7 @@ from astrbot.api.util import SessionController, session_waiter
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from .dancecube_core import config as core_config
-from .dancecube_core.download import http_get_raw, http_post_raw
+from .dancecube_core.download import LoginExpired, http_get_raw, http_post_raw
 from .dancecube_core.official_cache import update_official_music_cache
 from .dancecube_core.pic import (
     _ensure_default_cover,
@@ -173,10 +173,9 @@ class DanceCubePlugin(Star):
             return
 
         token = token_or_msg
-        manager = MusicInfoManager(token.user_id, token.access_token)
-        user = await UserInfo.fetch_user_data(token.access_token, token.user_id)
-
         try:
+            manager = MusicInfoManager(token.user_id, token.access_token)
+            user = await UserInfo.fetch_user_data(token.access_token, token.user_id)
             if cmd == "myrt":
                 image = await create_rating_analysis_img(user, manager)
             elif cmd == "myrtall":
@@ -211,9 +210,12 @@ class DanceCubePlugin(Star):
             else:
                 yield event.plain_result(HELP_TEXT)
                 return
-        except Exception as exc:
+        except LoginExpired:
+            yield event.plain_result('登录已过期。请私聊重新发送 "/dc login"。')
+            return
+        except Exception:
             logger.exception("DanceCube 命令执行失败")
-            yield event.plain_result(f"舞立方查询失败：{exc}")
+            yield event.plain_result("舞立方查询失败，请稍后重试。")
             return
 
         yield event.chain_result([self._image_component(image)])
