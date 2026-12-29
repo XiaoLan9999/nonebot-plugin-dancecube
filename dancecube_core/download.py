@@ -8,6 +8,11 @@ from io import BytesIO
 
 logger = logging.getLogger(__name__)
 
+
+class LoginExpired(Exception):
+    """The API rejected an authenticated request."""
+
+
 def retry_on_failure(max_retries: int = 3, delay: float = 1, backoff: float = 2):
     """装饰器：请求失败时自动重试，指数退避"""
     def decorator(func):
@@ -33,6 +38,8 @@ async def http_get(url: str, params: dict | None = None, headers: dict | None = 
     """GET 请求，返回 JSON 或 None"""
     async with httpx.AsyncClient() as client:
         rep = await client.get(url, headers=headers, params=params)
+        if rep.status_code == 401 and headers and "Authorization" in headers:
+            raise LoginExpired
         if rep.status_code == 200:
             return rep.json()
         logger.debug(f"GET {url} 返回状态码 {rep.status_code}")

@@ -2,6 +2,8 @@ import json
 import logging
 from datetime import date
 
+import httpx
+
 logger = logging.getLogger(__name__)
 
 from . import config
@@ -23,7 +25,7 @@ class OfficialMusic:
 
     @classmethod
     def from_dict(cls, data: dict) -> "OfficialMusic":
-        return cls(data["MusicID"], data["Name"], data.get("MusicItemList", []))
+        return cls(int(data["MusicID"]), data["Name"], data.get("MusicItemList", []))
 
     def get_level_map(self) -> dict[int, int]:
         """返回 {MusicLevNew: MusicLevel}，仅包含存在的难度（MusicLevel != -1）"""
@@ -41,7 +43,7 @@ def _load_cache() -> tuple[date | None, list[OfficialMusic]]:
         cache_date = date.fromisoformat(raw["date"])
         music_list = [OfficialMusic.from_dict(m) for m in raw["music_list"]]
         return cache_date, music_list
-    except (FileNotFoundError, json.JSONDecodeError, KeyError, ValueError):
+    except (FileNotFoundError, KeyError, TypeError, ValueError):
         return None, []
 
 
@@ -57,13 +59,20 @@ def _save_cache(music_list: list[OfficialMusic]) -> None:
 
 async def update_official_music_cache() -> list[OfficialMusic]:
     logger.info("开始更新官铺列表缓存")
-    rep = await http_get(OFFICIAL_MUSIC_API, params={"getNotDisplay": True, "getitem": True})
-    if rep is None:
-        logger.error("获取官铺列表失败")
+    try:
+        rep = await http_get(OFFICIAL_MUSIC_API, params={"getNotDisplay": True, "getitem": True})
+        if not isinstance(rep, list) or not rep:
+            raise ValueError("Missing official songs")
+        music_list = [OfficialMusic.from_dict(m) for m in rep]
+        if any(not song.name for song in music_list):
+            raise ValueError("Invalid official song")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        logger.warning("获取官铺列表失败，保留现有缓存")
         return []
 
-    music_list = [OfficialMusic.from_dict(m) for m in rep]
     _save_cache(music_list)
+    # The scheduled job bypasses get_official_music_list().
+    _ensure_index(music_list)
     logger.info(f"官铺列表缓存更新完成，共 {len(music_list)} 首歌")
     return music_list
 
@@ -75,8 +84,8 @@ _official_music_list: list[OfficialMusic] = []
 def _ensure_index(music_list: list[OfficialMusic]) -> None:
     global _official_music_index, _official_music_list
     if _official_music_list is not music_list:
-        _official_music_list = music_list
         _official_music_index = {m.music_id: m for m in music_list}
+        _official_music_list = music_list
 
 
 async def get_official_music(music_id: int) -> OfficialMusic | None:
@@ -93,9 +102,11 @@ async def get_official_music_list() -> list[OfficialMusic]:
         return music_list
 
     updated = await update_official_music_cache()
-    result = updated if updated else music_list
-    _ensure_index(result)
-    return result
+    if updated:
+        return updated
+    if not _official_music_list and music_list:
+        _ensure_index(music_list)
+    return _official_music_list
 
 
 def filter_by_level(music_list: list[OfficialMusic], level: int | None) -> list[tuple[OfficialMusic, dict]]:
